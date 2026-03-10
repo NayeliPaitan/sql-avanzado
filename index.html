@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SQL Avanzado | Blake Dev By Nayeli Paitan</title>
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="img/icon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:        #0a1a3b;
+    --surface:   #0d2048;
+    --border:    #1a2f5a;
+    --accent:    #894df8;
+    --accent2:   #A855F7;
+    --accent3:   #C084FC;
+    --green:     #A855F7;
+    --red:       #f87171;
+    --yellow:    #C084FC;
+    --text:      #F5F5F7;
+    --muted:     #9CA3AF;
+    --code-bg:   #071230;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── grid noise overlay ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(137,77,248,.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(137,77,248,.05) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── HEADER ── */
+  header {
+    position: relative; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1.2rem 2rem;
+    border-bottom: 1px solid var(--border);
+    background: rgba(10,14,23,.85);
+    backdrop-filter: blur(12px);
+  }
+
+  .logo {
+    display: flex; align-items: center; gap: .6rem;
+    font-size: 1.1rem; font-weight: 800; letter-spacing: -.02em;
+  }
+  .logo-icon {
+    width: 32px; height: 32px;
+    background: linear-gradient(135deg, #894df8, #C084FC);
+    border-radius: 8px;
+    display: grid; place-items: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .65rem; font-weight: 700; color: #fff;
+  }
+  .logo span { color: var(--accent); }
+
+  .header-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .7rem;
+    background: rgba(137,77,248,.1);
+    border: 1px solid rgba(137,77,248,.25);
+    color: var(--accent3);
+    padding: .3rem .8rem;
+    border-radius: 999px;
+  }
+
+  /* ── LAYOUT ── */
+  .app {
+    position: relative; z-index: 1;
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    height: calc(100vh - 62px);
+  }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    padding: 1.2rem;
+    display: flex; flex-direction: column; gap: .4rem;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+
+  .sidebar-section {
+    font-size: .65rem; font-weight: 700; letter-spacing: .12em;
+    text-transform: uppercase; color: var(--muted);
+    padding: .8rem .4rem .4rem;
+  }
+
+  .exercise-btn {
+    width: 100%; text-align: left;
+    background: none; border: none; cursor: pointer;
+    padding: .65rem .8rem;
+    border-radius: 8px;
+    transition: all .15s;
+    display: flex; align-items: flex-start; gap: .7rem;
+  }
+  .exercise-btn:hover { background: rgba(255,255,255,.04); }
+  .exercise-btn.active { background: rgba(137,77,248,.1); border-left: 2px solid var(--accent); }
+
+  .ex-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .65rem; font-weight: 700;
+    color: var(--muted);
+    padding-top: 2px; min-width: 22px;
+  }
+  .exercise-btn.active .ex-num { color: var(--accent); }
+
+  .ex-title {
+    font-size: .78rem; color: var(--text); line-height: 1.4;
+    font-weight: 400;
+  }
+  .exercise-btn.active .ex-title { color: #fff; font-weight: 600; }
+
+  .topic-tag {
+    display: inline-block;
+    font-size: .6rem; font-weight: 700;
+    padding: .2rem .5rem; border-radius: 4px;
+    text-transform: uppercase; letter-spacing: .06em;
+    margin-bottom: .6rem;
+  }
+  .tag-sp   { background: rgba(139,92,246,.15);  color: #a78bfa; }
+  .tag-trig { background: rgba(168,85,247,.15);  color: #A855F7; }
+  .tag-idx  { background: rgba(192,132,252,.12); color: #C084FC; }
+  .tag-tx   { background: rgba(99,102,241,.15);  color: #818cf8; }
+  .tag-view { background: rgba(236,72,153,.12);  color: #f472b6; }
+
+  /* ── MAIN ── */
+  .main {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    overflow: hidden;
+  }
+
+  .exercise-header {
+    padding: 1.5rem 2rem 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .exercise-meta {
+    display: flex; align-items: center; gap: .8rem;
+    margin-bottom: .8rem;
+  }
+
+  .ex-id {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .75rem; color: var(--muted);
+  }
+
+  .exercise-title {
+    font-size: 1.05rem; font-weight: 600; line-height: 1.5;
+    color: var(--text);
+  }
+
+  /* ── EDITOR + RESULTS ── */
+  .workspace {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    overflow: hidden;
+  }
+
+  .editor-pane, .result-pane {
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  .editor-pane { border-right: 1px solid var(--border); }
+
+  .pane-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: .6rem 1rem;
+    background: rgba(10,26,59,.9);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .pane-title {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .7rem; font-weight: 500; color: var(--muted);
+    text-transform: uppercase; letter-spacing: .1em;
+  }
+
+  .btn-run {
+    display: flex; align-items: center; gap: .5rem;
+    padding: .4rem 1rem;
+    background: linear-gradient(135deg, #894df8, #A855F7); color: #fff;
+    border: none; border-radius: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .75rem; font-weight: 700;
+    cursor: pointer; transition: all .15s;
+    letter-spacing: .05em;
+  }
+  .btn-run:hover { transform: translateY(-1px); box-shadow: 0 4px 20px rgba(137,77,248,.45); }
+  .btn-run:active { transform: translateY(0); }
+
+  .btn-solution {
+    display: flex; align-items: center; gap: .4rem;
+    padding: .35rem .8rem;
+    background: rgba(192,132,252,.08);
+    border: 1px solid rgba(192,132,252,.2);
+    color: var(--accent3); border-radius: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .7rem; font-weight: 600;
+    cursor: pointer; transition: all .15s;
+  }
+  .btn-solution:hover { background: rgba(192,132,252,.15); }
+
+  textarea#editor {
+    flex: 1;
+    width: 100%;
+    background: var(--code-bg);
+    color: #C084FC;
+    border: none; outline: none; resize: none;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .85rem; line-height: 1.7;
+    padding: 1.2rem 1.5rem;
+    tab-size: 2;
+    caret-color: var(--accent);
+  }
+
+  .result-body {
+    flex: 1; overflow: auto; padding: 1rem 1.2rem;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+
+  .result-placeholder {
+    height: 100%; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: .6rem;
+    color: var(--muted);
+  }
+  .result-placeholder svg { opacity: .3; }
+  .result-placeholder p { font-size: .8rem; font-family: 'JetBrains Mono', monospace; }
+
+  .result-table-wrap { overflow-x: auto; }
+
+  table {
+    width: 100%; border-collapse: collapse;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .78rem;
+  }
+  th {
+    background: rgba(137,77,248,.1);
+    color: var(--accent3);
+    text-align: left; padding: .5rem .8rem;
+    font-weight: 600; font-size: .7rem;
+    text-transform: uppercase; letter-spacing: .08em;
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0;
+  }
+  td {
+    padding: .45rem .8rem;
+    border-bottom: 1px solid rgba(30,45,64,.6);
+    color: #cbd5e1;
+  }
+  tr:hover td { background: rgba(255,255,255,.02); }
+
+  .row-count {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .68rem; color: var(--muted);
+    margin-top: .8rem;
+  }
+
+  .error-box {
+    background: rgba(255,77,109,.07);
+    border: 1px solid rgba(255,77,109,.2);
+    border-radius: 8px; padding: 1rem 1.2rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .8rem; color: var(--red); line-height: 1.6;
+  }
+
+  .success-badge {
+    display: inline-flex; align-items: center; gap: .4rem;
+    background: rgba(137,77,248,.1);
+    border: 1px solid rgba(137,77,248,.25);
+    color: var(--accent3);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .7rem; padding: .25rem .7rem;
+    border-radius: 999px; margin-bottom: .8rem;
+  }
+
+  /* ── STATUS BAR ── */
+  .statusbar {
+    border-top: 1px solid var(--border);
+    padding: .45rem 2rem;
+    background: rgba(10,14,23,.9);
+    display: flex; align-items: center; gap: 1.5rem;
+  }
+  .status-item {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .65rem; color: var(--muted);
+    display: flex; align-items: center; gap: .4rem;
+  }
+  .status-dot { width: 6px; height: 6px; border-radius: 50%; }
+  .dot-green { background: #A855F7; box-shadow: 0 0 6px #A855F7; }
+  .dot-blue  { background: #894df8; box-shadow: 0 0 6px #894df8; }
+
+  .status-social {
+    margin-left: auto;
+    display: flex; align-items: center; gap: .6rem;
+  }
+  .social-link {
+    color: var(--muted);
+    display: grid; place-items: center;
+    transition: color .15s, transform .15s;
+    text-decoration: none;
+  }
+  .social-link:hover { color: var(--accent3); transform: translateY(-1px); }
+  
+  /* ── LOADING ── */
+  #loader {
+    position: fixed; inset: 0; z-index: 100;
+    background: var(--bg);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 1.2rem;
+  }
+  .loader-icon {
+    width: 100px; height: 100px;
+    object-fit: contain;
+    border-radius: 16px;
+    margin-bottom: -.2rem;
+  }
+  .loader-logo { font-size: 1.4rem; font-weight: 800; letter-spacing: -.02em; }
+  .loader-by {
+    font-size: .7rem; font-weight: 400;
+    color: var(--muted); letter-spacing: .08em;
+    font-family: 'JetBrains Mono', monospace;
+    margin-top: -.6rem;
+  }
+  .loader-logo span { color: var(--accent); }
+  .loader-bar {
+    width: 200px; height: 2px;
+    background: var(--border); border-radius: 2px; overflow: hidden;
+  }
+  .loader-fill {
+    height: 100%; background: var(--accent);
+    border-radius: 2px;
+    animation: load 1.8s ease-out forwards;
+    background: linear-gradient(90deg, #894df8, #C084FC);
+  }
+  @keyframes load { from { width: 0; } to { width: 100%; } }
+  .loader-text {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .75rem; color: var(--muted);
+  }
+
+  /* ── FADE IN ── */
+  .fade-in { animation: fadeIn .4s ease both; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; } }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 900px) {
+    .app { grid-template-columns: 1fr; }
+    .sidebar { display: none; }
+    .workspace { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- LOADER -->
+<div id="loader">
+  <img src="img/icon.png" alt="blakedev icon" class="loader-icon">
+  <div class="loader-logo">Blake<span>Dev</span></div>
+  <div class="loader-by">By Nayeli Paitan</div>
+  <div class="loader-bar"><div class="loader-fill"></div></div>
+  <div class="loader-text">cargando SQL engine...</div>
+</div>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">SQL</div>
+    SQL Avanzado · <span>BlakeDev | </span> By Nayeli Paitan
+  </div>
+  <div style="display:flex;align-items:center;gap:.6rem">
+    <div class="header-badge">✦ SQLite · 35 ejercicios</div>
+    <div class="header-badge" style="background:rgba(168,85,247,.1);border-color:rgba(168,85,247,.25);color:#A855F7;">⬥ Nivel Avanzado</div>
+  </div>
+</header>
+
+<!-- APP -->
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="exercise-header" id="exerciseHeader"></div>
+
+    <div class="workspace">
+      <!-- EDITOR -->
+      <div class="editor-pane">
+        <div class="pane-header">
+          <span class="pane-title">⌨ editor.sql</span>
+          <div style="display:flex;gap:.6rem;align-items:center">
+            <button class="btn-solution" onclick="showSolution()">💡 Ver solución</button>
+            <button class="btn-run" onclick="runQuery()">▶ Ejecutar</button>
+          </div>
+        </div>
+        <textarea id="editor" spellcheck="false" placeholder="-- Escribe tu consulta SQL aquí...
+-- Presiona ▶ Ejecutar para ver los resultados"></textarea>
+      </div>
+
+      <!-- RESULTS -->
+      <div class="result-pane">
+        <div class="pane-header">
+          <span class="pane-title">◈ resultados</span>
+          <span id="execTime" style="font-family:'JetBrains Mono',monospace;font-size:.68rem;color:var(--muted)"></span>
+        </div>
+        <div class="result-body" id="resultBody">
+          <div class="result-placeholder">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0018 0V5"/><path d="M3 12a9 3 0 0018 0"/>
+            </svg>
+            <p>ejecuta una consulta para ver resultados</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STATUS BAR -->
+    <div class="statusbar">
+      <div class="status-item"><div class="status-dot dot-green"></div><span id="dbStatus">DB lista</span></div>
+      <div class="status-item"><div class="status-dot dot-blue"></div><span>tienda_db</span></div>
+      <div class="status-item">tablas: especialidades · medicos · pacientes · citas · medicamentos · recetas</div>
+      <div class="status-social">
+        <a href="https://github.com/NayeliPaitan" target="_blank" class="social-link" title="GitHub">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.477 2 2 6.477 2 12c0 4.418 2.865 8.166 6.839 9.489.5.092.682-.217.682-.482 0-.237-.009-.868-.013-1.703-2.782.605-3.369-1.34-3.369-1.34-.454-1.156-1.11-1.464-1.11-1.464-.908-.62.069-.608.069-.608 1.003.07 1.531 1.03 1.531 1.03.892 1.529 2.341 1.087 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.11-4.555-4.943 0-1.091.39-1.984 1.029-2.683-.103-.253-.446-1.27.098-2.647 0 0 .84-.269 2.75 1.025A9.578 9.578 0 0112 6.836a9.59 9.59 0 012.504.337c1.909-1.294 2.747-1.025 2.747-1.025.546 1.377.203 2.394.1 2.647.64.699 1.028 1.592 1.028 2.683 0 3.842-2.339 4.687-4.566 4.935.359.309.678.919.678 1.852 0 1.336-.012 2.415-.012 2.743 0 .267.18.578.688.48C19.138 20.163 22 16.418 22 12c0-5.523-4.477-10-10-10z"/></svg>
+        </a>
+        <a href="https://www.linkedin.com/in/nayeli-alison-paitan-ramirez/" target="_blank" class="social-link" title="LinkedIn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 .774v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+        </a>
+        <a href="https://www.instagram.com/nayeli.paitan" target="_blank" class="social-link" title="Instagram">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
+        </a>
+        <a href="https://www.instagram.com/blakedev.np/" target="_blank" class="social-link" title="Instagram">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
+        </a>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- SQL.js desde CDN -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.2/sql-wasm.js"></script>
+
+<script>
+// ═══════════════════════════════════════════
+//  EJERCICIOS
+// ═══════════════════════════════════════════
+const EXERCISES = [
+  // ── STORED PROCEDURES ──
+  { id:1, topic:'sp', topicLabel:'Procedure', tag:'tag-sp',
+    title:'Citas por médico',
+    desc:'Crea un procedimiento sp_citas_por_medico(medico_id) que retorne todas las citas completadas de ese médico.',
+    solution:`-- MySQL:
+DELIMITER $$
+CREATE PROCEDURE sp_citas_por_medico(IN p_medico_id INT)
+BEGIN
+  SELECT c.id, pa.nombre AS paciente, c.fecha, c.motivo, c.costo
+  FROM citas c
+  INNER JOIN pacientes pa ON c.paciente_id = pa.id
+  WHERE c.medico_id = p_medico_id AND c.estado = 'completada'
+  ORDER BY c.fecha;
+END$$
+DELIMITER ;
+-- Prueba: CALL sp_citas_por_medico(1);
+
+-- SQLite (consulta directa):
+SELECT c.id, pa.nombre AS paciente, c.fecha, c.motivo, c.costo
+FROM citas c
+INNER JOIN pacientes pa ON c.paciente_id = pa.id
+WHERE c.medico_id = 1 AND c.estado = 'completada'
+ORDER BY c.fecha;` },
+  { id:2, topic:'sp', topicLabel:'Procedure', tag:'tag-sp',
+    title:'Resumen del médico',
+    desc:'Procedimiento sp_resumen_medico(medico_id): total citas, completadas, canceladas y total recaudado.',
+    solution:`SELECT
+  m.nombre AS medico,
+  COUNT(c.id) AS total_citas,
+  SUM(CASE WHEN c.estado='completada' THEN 1 ELSE 0 END) AS completadas,
+  SUM(CASE WHEN c.estado='cancelada' THEN 1 ELSE 0 END) AS canceladas,
+  SUM(CASE WHEN c.estado='completada' THEN c.costo ELSE 0 END) AS total_recaudado
+FROM medicos m
+LEFT JOIN citas c ON m.id = c.medico_id
+WHERE m.id = 1
+GROUP BY m.id, m.nombre;` },
+  { id:3, topic:'sp', topicLabel:'Procedure', tag:'tag-sp',
+    title:'Registrar cita con validación',
+    desc:'Procedimiento sp_registrar_cita que inserte una cita. Si el médico no está activo, lanzar error con SIGNAL.',
+    solution:`-- MySQL:
+DELIMITER $$
+CREATE PROCEDURE sp_registrar_cita(
+  IN p_paciente_id INT, IN p_medico_id INT,
+  IN p_fecha DATETIME, IN p_motivo VARCHAR(200), IN p_costo DECIMAL(8,2)
+)
+BEGIN
+  DECLARE v_activo BOOLEAN;
+  SELECT activo INTO v_activo FROM medicos WHERE id = p_medico_id;
+  IF v_activo = FALSE THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'El médico no está activo';
+  END IF;
+  INSERT INTO citas (paciente_id, medico_id, fecha, motivo, costo)
+  VALUES (p_paciente_id, p_medico_id, p_fecha, p_motivo, p_costo);
+END$$
+DELIMITER ;` },
+  { id:4, topic:'sp', topicLabel:'Procedure', tag:'tag-sp',
+    title:'Actualizar stock de medicamento',
+    desc:'Procedimiento sp_actualizar_stock(medicamento_id, cantidad_usada) que descuente del stock. Si queda negativo, lanzar error.',
+    solution:`-- Verificar stock actual:
+SELECT id, nombre, stock FROM medicamentos WHERE id = 1;
+
+-- MySQL procedure:
+DELIMITER $$
+CREATE PROCEDURE sp_actualizar_stock(IN p_id INT, IN p_cantidad INT)
+BEGIN
+  DECLARE v_stock INT;
+  SELECT stock INTO v_stock FROM medicamentos WHERE id = p_id;
+  IF (v_stock - p_cantidad) < 0 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Stock insuficiente';
+  END IF;
+  UPDATE medicamentos SET stock = stock - p_cantidad WHERE id = p_id;
+END$$
+DELIMITER ;` },
+  { id:5, topic:'sp', topicLabel:'Procedure', tag:'tag-sp',
+    title:'Pacientes por ciudad (parámetro default)',
+    desc:"Procedimiento sp_pacientes_por_ciudad con parámetro ciudad (default 'Lima'). Retorna pacientes de esa ciudad.",
+    solution:`-- SQLite:
+SELECT id, nombre, fecha_nacimiento, telefono
+FROM pacientes
+WHERE ciudad = 'Lima';
+
+-- MySQL:
+DELIMITER $$
+CREATE PROCEDURE sp_pacientes_por_ciudad(IN p_ciudad VARCHAR(50))
+BEGIN
+  DECLARE v_ciudad VARCHAR(50);
+  SET v_ciudad = IFNULL(p_ciudad, 'Lima');
+  SELECT id, nombre, fecha_nacimiento, telefono
+  FROM pacientes WHERE ciudad = v_ciudad;
+END$$
+DELIMITER ;` },
+  { id:6, topic:'sp', topicLabel:'Procedure', tag:'tag-sp',
+    title:'Top N médicos con más citas',
+    desc:'Procedimiento sp_top_medicos(N) que retorne los N médicos con más citas completadas.',
+    solution:`-- SQLite (reemplaza N con el número deseado):
+SELECT m.nombre AS medico, e.nombre AS especialidad,
+  COUNT(c.id) AS total_completadas
+FROM medicos m
+INNER JOIN especialidades e ON m.especialidad_id = e.id
+LEFT JOIN citas c ON m.id = c.medico_id AND c.estado = 'completada'
+GROUP BY m.id, m.nombre, e.nombre
+ORDER BY total_completadas DESC
+LIMIT 3;` },
+
+  // ── TRIGGERS ──
+  { id:7, topic:'trig', topicLabel:'Trigger', tag:'tag-trig',
+    title:'AFTER INSERT en citas → historial',
+    desc:'Trigger que registre en historial_cambios cada nueva cita insertada con tabla, operacion, registro_id y detalle.',
+    solution:`-- MySQL:
+DELIMITER $$
+CREATE TRIGGER trg_citas_insert
+AFTER INSERT ON citas FOR EACH ROW
+BEGIN
+  INSERT INTO historial_cambios (tabla, operacion, registro_id, detalle)
+  VALUES ('citas', 'INSERT', NEW.id,
+    CONCAT('paciente_id=', NEW.paciente_id, ', medico_id=', NEW.medico_id));
+END$$
+DELIMITER ;
+
+-- Verificar historial:
+SELECT * FROM historial_cambios ORDER BY fecha DESC;` },
+  { id:8, topic:'trig', topicLabel:'Trigger', tag:'tag-trig',
+    title:'AFTER UPDATE → registrar cambio de estado',
+    desc:'Trigger AFTER UPDATE en citas que registre en historial cuando el estado cambie, guardando el estado anterior y nuevo.',
+    solution:`DELIMITER $$
+CREATE TRIGGER trg_citas_update
+AFTER UPDATE ON citas FOR EACH ROW
+BEGIN
+  IF OLD.estado <> NEW.estado THEN
+    INSERT INTO historial_cambios (tabla, operacion, registro_id, detalle)
+    VALUES ('citas', 'UPDATE', NEW.id,
+      CONCAT('estado: ', OLD.estado, ' → ', NEW.estado));
+  END IF;
+END$$
+DELIMITER ;` },
+  { id:9, topic:'trig', topicLabel:'Trigger', tag:'tag-trig',
+    title:'BEFORE DELETE → proteger paciente con citas',
+    desc:'Trigger BEFORE DELETE en pacientes que impida eliminar si tiene citas. Lanzar SIGNAL si tiene citas registradas.',
+    solution:`DELIMITER $$
+CREATE TRIGGER trg_pacientes_delete
+BEFORE DELETE ON pacientes FOR EACH ROW
+BEGIN
+  DECLARE v_total INT;
+  SELECT COUNT(*) INTO v_total FROM citas WHERE paciente_id = OLD.id;
+  IF v_total > 0 THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'No se puede eliminar: el paciente tiene citas registradas';
+  END IF;
+END$$
+DELIMITER ;` },
+  { id:10, topic:'trig', topicLabel:'Trigger', tag:'tag-trig',
+    title:'AFTER INSERT receta → descontar stock',
+    desc:'Trigger AFTER INSERT en recetas que automáticamente descuente del stock del medicamento la cantidad recetada.',
+    solution:`-- MySQL:
+DELIMITER $$
+CREATE TRIGGER trg_recetas_stock
+AFTER INSERT ON recetas FOR EACH ROW
+BEGIN
+  UPDATE medicamentos
+  SET stock = stock - NEW.cantidad
+  WHERE id = NEW.medicamento_id;
+END$$
+DELIMITER ;
+
+-- Verificar stock antes/después:
+SELECT id, nombre, stock FROM medicamentos;` },
+  { id:11, topic:'trig', topicLabel:'Trigger', tag:'tag-trig',
+    title:'BEFORE INSERT → motivo en mayúsculas',
+    desc:'Trigger BEFORE INSERT en citas que automáticamente convierta el campo motivo a mayúsculas.',
+    solution:`DELIMITER $$
+CREATE TRIGGER trg_citas_motivo
+BEFORE INSERT ON citas FOR EACH ROW
+BEGIN
+  SET NEW.motivo = UPPER(NEW.motivo);
+END$$
+DELIMITER ;` },
+  { id:12, topic:'trig', topicLabel:'Trigger', tag:'tag-trig',
+    title:'AFTER DELETE → registrar en historial',
+    desc:'Trigger AFTER DELETE en citas que registre la cita eliminada en historial_cambios con operacion=DELETE.',
+    solution:`DELIMITER $$
+CREATE TRIGGER trg_citas_delete
+AFTER DELETE ON citas FOR EACH ROW
+BEGIN
+  INSERT INTO historial_cambios (tabla, operacion, registro_id, detalle)
+  VALUES ('citas', 'DELETE', OLD.id,
+    CONCAT('paciente_id=', OLD.paciente_id, ', fecha=', OLD.fecha, ', costo=', OLD.costo));
+END$$
+DELIMITER ;` },
+
+  // ── ÍNDICES ──
+  { id:13, topic:'idx', topicLabel:'Índices', tag:'tag-idx',
+    title:'Índice en columna fecha',
+    desc:'Crea un índice en la columna fecha de citas para optimizar búsquedas por rango de fechas.',
+    solution:`CREATE INDEX idx_citas_fecha ON citas(fecha);
+
+-- Verificar:
+SELECT * FROM citas
+WHERE fecha >= '2024-02-01' AND fecha < '2024-03-01';` },
+  { id:14, topic:'idx', topicLabel:'Índices', tag:'tag-idx',
+    title:'Índice compuesto (medico_id, estado)',
+    desc:'Crea un índice compuesto en citas sobre (medico_id, estado) para optimizar consultas que filtren por ambas columnas.',
+    solution:`CREATE INDEX idx_citas_medico_estado ON citas(medico_id, estado);
+
+-- Esta consulta ahora usará el índice:
+SELECT * FROM citas
+WHERE medico_id = 1 AND estado = 'completada';` },
+  { id:15, topic:'idx', topicLabel:'Índices', tag:'tag-idx',
+    title:'EXPLAIN para analizar consulta',
+    desc:"Usa EXPLAIN para analizar: SELECT * FROM citas WHERE medico_id = 1 AND estado = 'completada' y observa si usa índices.",
+    solution:`-- MySQL:
+EXPLAIN SELECT * FROM citas
+WHERE medico_id = 1 AND estado = 'completada';
+-- Observa: key=idx_citas_medico_estado, type=ref → usa índice ✓
+
+-- SQLite (EXPLAIN QUERY PLAN):
+EXPLAIN QUERY PLAN
+SELECT * FROM citas
+WHERE medico_id = 1 AND estado = 'completada';` },
+  { id:16, topic:'idx', topicLabel:'Índices', tag:'tag-idx',
+    title:'Consulta eficiente vs ineficiente',
+    desc:'Reescribe SELECT * FROM citas WHERE strftime(fecha)=2024 de forma eficiente sin funciones sobre columnas indexadas.',
+    solution:`-- ❌ Ineficiente (no usa índice):
+-- SELECT * FROM citas WHERE strftime('%Y', fecha) = '2024';
+
+-- ✅ Eficiente (usa idx_citas_fecha):
+SELECT * FROM citas
+WHERE fecha >= '2024-01-01' AND fecha < '2025-01-01';` },
+  { id:17, topic:'idx', topicLabel:'Índices', tag:'tag-idx',
+    title:'Ver índices de una tabla',
+    desc:'Muestra todos los índices existentes de la tabla citas.',
+    solution:`-- MySQL:
+SHOW INDEX FROM citas;
+
+-- SQLite:
+PRAGMA index_list('citas');
+-- Ver detalle de un índice:
+PRAGMA index_info('idx_citas_fecha');` },
+
+  // ── TRANSACCIONES ──
+  { id:18, topic:'tx', topicLabel:'Transacción', tag:'tag-tx',
+    title:'Registrar cita + receta (atómico)',
+    desc:'Transacción que inserte una cita nueva y su receta en una sola operación. Si algo falla, ROLLBACK.',
+    solution:`BEGIN TRANSACTION;
+  INSERT INTO citas (paciente_id, medico_id, fecha, motivo, costo)
+  VALUES (1, 1, '2024-05-01 09:00', 'Control anual', 150);
+
+  INSERT INTO recetas (cita_id, medicamento_id, cantidad, indicaciones)
+  VALUES (last_insert_rowid(), 1, 30, '1 diaria');
+COMMIT;
+
+-- Verificar:
+SELECT * FROM citas ORDER BY id DESC LIMIT 1;
+SELECT * FROM recetas ORDER BY id DESC LIMIT 1;` },
+  { id:19, topic:'tx', topicLabel:'Transacción', tag:'tag-tx',
+    title:'Cancelar cita + registrar historial',
+    desc:'Transacción que cancele una cita y registre el cambio en historial_cambios. Si la cita no existe, ROLLBACK.',
+    solution:`BEGIN TRANSACTION;
+  UPDATE citas SET estado = 'cancelada' WHERE id = 14;
+  INSERT INTO historial_cambios (tabla, operacion, registro_id, detalle)
+  VALUES ('citas', 'UPDATE', 14, 'estado: programada → cancelada');
+COMMIT;
+
+-- Verificar:
+SELECT estado FROM citas WHERE id = 14;
+SELECT * FROM historial_cambios ORDER BY fecha DESC LIMIT 3;` },
+  { id:20, topic:'tx', topicLabel:'Transacción', tag:'tag-tx',
+    title:'SAVEPOINT: paciente + cita en etapas',
+    desc:'Usa SAVEPOINT: insertar paciente (sp1), luego insertar su primera cita. Si la cita falla, ROLLBACK TO sp1 y conservar el paciente.',
+    solution:`BEGIN TRANSACTION;
+  INSERT INTO pacientes (nombre, fecha_nacimiento, email, telefono, ciudad)
+  VALUES ('Nuevo Paciente', '1990-01-01', 'nuevo@mail.com', '999000001', 'Lima');
+
+  SAVEPOINT sp1;
+
+  INSERT INTO citas (paciente_id, medico_id, fecha, motivo, costo)
+  VALUES (last_insert_rowid(), 1, '2024-06-01 10:00', 'Primera consulta', 150);
+  -- Si falla: ROLLBACK TO sp1;
+COMMIT;` },
+  { id:21, topic:'tx', topicLabel:'Transacción', tag:'tag-tx',
+    title:'Transferencia de costo entre citas',
+    desc:'Transacción atómica: restar 50 al costo de cita id=1 y sumar 50 al costo de cita id=2.',
+    solution:`-- Antes:
+SELECT id, costo FROM citas WHERE id IN (1, 2);
+
+BEGIN TRANSACTION;
+  UPDATE citas SET costo = costo - 50 WHERE id = 1;
+  UPDATE citas SET costo = costo + 50 WHERE id = 2;
+COMMIT;
+
+-- Después:
+SELECT id, costo FROM citas WHERE id IN (1, 2);` },
+  { id:22, topic:'tx', topicLabel:'Transacción', tag:'tag-tx',
+    title:'Actualizar stock de 3 medicamentos',
+    desc:'Transacción que actualice el stock de 3 medicamentos. Si alguno queda negativo, ROLLBACK de toda la operación.',
+    solution:`BEGIN TRANSACTION;
+  UPDATE medicamentos SET stock = stock - 10 WHERE id = 1;
+  UPDATE medicamentos SET stock = stock - 20 WHERE id = 2;
+  UPDATE medicamentos SET stock = stock - 15 WHERE id = 3;
+COMMIT;
+-- Si alguno quedó negativo: ROLLBACK;
+
+-- Verificar:
+SELECT id, nombre, stock FROM medicamentos WHERE id IN (1,2,3);` },
+
+  // ── VISTAS ──
+  { id:23, topic:'view', topicLabel:'Vista', tag:'tag-view',
+    title:'Vista: citas completas',
+    desc:'Crea v_citas_completas con: id_cita, nombre paciente, nombre médico, especialidad, fecha, estado y costo.',
+    solution:`CREATE VIEW v_citas_completas AS
+SELECT
+  c.id AS id_cita,
+  pa.nombre AS paciente,
+  m.nombre AS medico,
+  e.nombre AS especialidad,
+  c.fecha, c.estado, c.costo
+FROM citas c
+INNER JOIN pacientes pa ON c.paciente_id = pa.id
+INNER JOIN medicos m ON c.medico_id = m.id
+INNER JOIN especialidades e ON m.especialidad_id = e.id;
+
+-- Uso:
+SELECT * FROM v_citas_completas WHERE estado = 'completada';` },
+  { id:24, topic:'view', topicLabel:'Vista', tag:'tag-view',
+    title:'Vista: resumen por médico',
+    desc:'Crea v_resumen_medicos con: médico, especialidad, total_citas, citas_completadas y total_recaudado.',
+    solution:`CREATE VIEW v_resumen_medicos AS
+SELECT
+  m.nombre AS medico,
+  e.nombre AS especialidad,
+  COUNT(c.id) AS total_citas,
+  SUM(CASE WHEN c.estado='completada' THEN 1 ELSE 0 END) AS citas_completadas,
+  SUM(CASE WHEN c.estado='completada' THEN c.costo ELSE 0 END) AS total_recaudado
+FROM medicos m
+INNER JOIN especialidades e ON m.especialidad_id = e.id
+LEFT JOIN citas c ON m.id = c.medico_id
+GROUP BY m.id, m.nombre, e.nombre;
+
+SELECT * FROM v_resumen_medicos;` },
+  { id:25, topic:'view', topicLabel:'Vista', tag:'tag-view',
+    title:'Filtrar sobre una vista',
+    desc:'Usando la vista v_resumen_medicos, muestra solo los médicos con más de 3 citas completadas.',
+    solution:`-- Primero crea la vista v_resumen_medicos (ejercicio 24)
+-- Luego:
+SELECT * FROM v_resumen_medicos
+WHERE citas_completadas > 3
+ORDER BY citas_completadas DESC;` },
+  { id:26, topic:'view', topicLabel:'Vista', tag:'tag-view',
+    title:'Vista: medicamentos más recetados',
+    desc:'Crea v_medicamentos_recetados con cuántas veces se ha recetado cada medicamento y el total de unidades.',
+    solution:`CREATE VIEW v_medicamentos_recetados AS
+SELECT
+  med.nombre AS medicamento,
+  COUNT(r.id) AS veces_recetado,
+  SUM(r.cantidad) AS total_unidades,
+  med.precio_unit,
+  SUM(r.cantidad) * med.precio_unit AS valor_total
+FROM recetas r
+INNER JOIN medicamentos med ON r.medicamento_id = med.id
+GROUP BY med.id, med.nombre, med.precio_unit
+ORDER BY veces_recetado DESC;
+
+SELECT * FROM v_medicamentos_recetados;` },
+  { id:27, topic:'view', topicLabel:'Vista', tag:'tag-view',
+    title:'Vista: pacientes con citas en 2024',
+    desc:"Crea v_pacientes_activos con pacientes que tienen al menos una cita completada en 2024, mostrando nombre, ciudad y total de citas.",
+    solution:`CREATE VIEW v_pacientes_activos AS
+SELECT
+  pa.nombre, pa.ciudad,
+  COUNT(c.id) AS total_citas
+FROM pacientes pa
+INNER JOIN citas c ON pa.id = c.paciente_id
+WHERE c.estado = 'completada'
+  AND strftime('%Y', c.fecha) = '2024'
+GROUP BY pa.id, pa.nombre, pa.ciudad;
+
+SELECT * FROM v_pacientes_activos ORDER BY total_citas DESC;` },
+  { id:28, topic:'view', topicLabel:'Vista', tag:'tag-view',
+    title:'Vista: historial reciente',
+    desc:'Crea v_historial_reciente que muestre solo los registros del historial de los últimos 30 días.',
+    solution:`CREATE VIEW v_historial_reciente AS
+SELECT *
+FROM historial_cambios
+WHERE fecha >= date('now', '-30 days');
+
+-- Ver historial completo:
+SELECT * FROM historial_cambios ORDER BY fecha DESC;` },
+];
+// ═══════════════════════════════════════════
+//  SCHEMA SQL];
+
+// ═══════════════════════════════════════════
+//  SCHEMA SQL
+// ═══════════════════════════════════════════
+const SCHEMA_SQL = `
+CREATE TABLE especialidades (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, nombre TEXT NOT NULL
+);
+CREATE TABLE medicos (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  nombre TEXT NOT NULL, email TEXT UNIQUE NOT NULL,
+  especialidad_id INTEGER, salario REAL,
+  fecha_ingreso TEXT, activo INTEGER DEFAULT 1,
+  FOREIGN KEY (especialidad_id) REFERENCES especialidades(id)
+);
+CREATE TABLE pacientes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  nombre TEXT NOT NULL, fecha_nacimiento TEXT,
+  email TEXT, telefono TEXT, ciudad TEXT
+);
+CREATE TABLE citas (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  paciente_id INTEGER NOT NULL, medico_id INTEGER NOT NULL,
+  fecha TEXT NOT NULL, estado TEXT DEFAULT 'programada',
+  motivo TEXT, costo REAL DEFAULT 0,
+  FOREIGN KEY (paciente_id) REFERENCES pacientes(id),
+  FOREIGN KEY (medico_id) REFERENCES medicos(id)
+);
+CREATE TABLE medicamentos (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  nombre TEXT NOT NULL, precio_unit REAL NOT NULL, stock INTEGER DEFAULT 0
+);
+CREATE TABLE recetas (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  cita_id INTEGER NOT NULL, medicamento_id INTEGER NOT NULL,
+  cantidad INTEGER NOT NULL, indicaciones TEXT,
+  FOREIGN KEY (cita_id) REFERENCES citas(id),
+  FOREIGN KEY (medicamento_id) REFERENCES medicamentos(id)
+);
+CREATE TABLE historial_cambios (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  tabla TEXT, operacion TEXT, registro_id INTEGER,
+  detalle TEXT, fecha TEXT DEFAULT (datetime('now'))
+);
+INSERT INTO especialidades (nombre) VALUES
+  ('Cardiología'),('Pediatría'),('Neurología'),('Traumatología'),('Dermatología');
+INSERT INTO medicos (nombre, email, especialidad_id, salario, fecha_ingreso, activo) VALUES
+  ('Dr. Carlos Ríos','crios@hosp.com',1,12000,'2018-03-01',1),
+  ('Dra. Ana Vargas','avargas@hosp.com',2,11000,'2019-07-15',1),
+  ('Dr. Luis Mendoza','lmendoza@hosp.com',3,13500,'2017-01-20',1),
+  ('Dra. María Soto','msoto@hosp.com',1,11500,'2020-05-10',1),
+  ('Dr. Pedro Flores','pflores@hosp.com',4,10500,'2021-02-28',1),
+  ('Dra. Rosa Castro','rcastro@hosp.com',2,10800,'2020-11-01',1),
+  ('Dr. Jorge Ponce','jponce@hosp.com',5,9800,'2022-04-15',1),
+  ('Dra. Elena Torres','etorres@hosp.com',3,14000,'2016-08-01',1);
+INSERT INTO pacientes (nombre, fecha_nacimiento, email, telefono, ciudad) VALUES
+  ('Laura Díaz','1985-04-12','laura@mail.com','987001001','Lima'),
+  ('Marco Ruiz','1990-08-23','marco@mail.com','987001002','Cusco'),
+  ('Isabel Mora','1978-11-05','isabel@mail.com','987001003','Lima'),
+  ('David Vega','2000-02-14','david@mail.com','987001004','Arequipa'),
+  ('Sofía Lara','1995-06-30','sofia@mail.com','987001005','Lima'),
+  ('Andrés Ramos','1965-09-18','andres@mail.com','987001006','Trujillo'),
+  ('Carmen Pino','1988-12-01','carmen@mail.com','987001007','Lima'),
+  ('Rafael Cruz','1972-03-25','rafael@mail.com','987001008','Arequipa'),
+  ('Valeria León','2005-07-11','valeria@mail.com','987001009','Lima'),
+  ('Hugo Salas','1958-01-30','hugo@mail.com','987001010','Cusco');
+INSERT INTO citas (paciente_id, medico_id, fecha, estado, motivo, costo) VALUES
+  (1,1,'2024-01-10 09:00','completada','Control cardiaco',150),
+  (2,3,'2024-01-12 10:30','completada','Dolor de cabeza',180),
+  (3,1,'2024-01-15 08:00','completada','Revisión presión',150),
+  (4,2,'2024-01-18 11:00','completada','Control pediátrico',120),
+  (5,7,'2024-01-22 16:00','cancelada','Revisión piel',100),
+  (6,5,'2024-02-01 09:30','completada','Dolor rodilla',200),
+  (7,4,'2024-02-05 10:00','completada','Arritmia',160),
+  (8,8,'2024-02-08 14:00','completada','Migraña crónica',190),
+  (9,2,'2024-02-14 11:30','completada','Vacunación',80),
+  (10,1,'2024-02-20 08:30','completada','Post operatorio',170),
+  (1,4,'2024-03-05 09:00','completada','Seguimiento cardiaco',155),
+  (3,8,'2024-03-10 10:00','completada','Dolor de cabeza',185),
+  (5,7,'2024-03-15 15:00','completada','Acné',110),
+  (2,5,'2024-03-20 09:30','programada','Fractura seguimiento',200),
+  (6,1,'2024-03-25 08:00','completada','Control cardiaco',150),
+  (7,3,'2024-04-02 11:00','completada','Convulsiones',200),
+  (4,6,'2024-04-08 10:30','completada','Fiebre',90),
+  (8,4,'2024-04-15 09:00','cancelada','Control cardiaco',150),
+  (9,7,'2024-04-20 16:00','completada','Dermatitis',115),
+  (10,8,'2024-04-25 14:00','completada','Seguimiento neurológico',195);
+INSERT INTO medicamentos (nombre, precio_unit, stock) VALUES
+  ('Aspirina 100mg',5,500),('Losartán 50mg',12,300),
+  ('Atorvastatina 20mg',18,250),('Paracetamol 500mg',3.5,800),
+  ('Ibuprofeno 400mg',6,600),('Amoxicilina 500mg',15,400),
+  ('Omeprazol 20mg',8,350),('Metformina 850mg',10,300);
+INSERT INTO recetas (cita_id, medicamento_id, cantidad, indicaciones) VALUES
+  (1,1,30,'1 tableta diaria'),(1,2,30,'1 tableta en la mañana'),
+  (2,5,20,'1 cada 8 horas'),(3,2,60,'1 diaria en ayunas'),
+  (3,3,30,'1 en la noche'),(4,4,10,'1 cada 6 horas si hay fiebre'),
+  (6,5,30,'1 cada 12 horas'),(7,1,30,'1 diaria'),
+  (8,5,20,'1 cada 8 horas'),(9,4,5,'1 si necesario'),
+  (10,2,30,'1 diaria'),(11,1,30,'1 diaria'),
+  (11,3,30,'1 en la noche'),(13,7,15,'1 en ayunas');
+`;
+
+// ═══════════════════════════════════════════
+//  APP STATE
+// ═══════════════════════════════════════════
+let db = null;
+let currentEx = EXERCISES[0];
+
+// ── Build Sidebar ──
+function buildSidebar() {
+  const sidebar = document.getElementById('sidebar');
+  const topics = [
+    { key: 'sp',   label: 'Stored Procedures', tag: 'tag-sp'   },
+    { key: 'trig', label: 'Triggers',           tag: 'tag-trig' },
+    { key: 'idx',  label: 'Índices',            tag: 'tag-idx'  },
+    { key: 'tx',   label: 'Transacciones',      tag: 'tag-tx'   },
+    { key: 'view', label: 'Vistas Avanzadas',   tag: 'tag-view' },
+  ];
+  topics.forEach(topic => {
+    const section = document.createElement('div');
+    section.innerHTML = `
+      <div class="sidebar-section">${topic.label}</div>
+      <span class="topic-tag ${topic.tag}">${topic.label}</span>
+    `;
+    sidebar.appendChild(section);
+    EXERCISES.filter(e => e.topic === topic.key).forEach(ex => {
+      const btn = document.createElement('button');
+      btn.className = 'exercise-btn' + (ex.id === 1 ? ' active' : '');
+      btn.dataset.id = ex.id;
+      btn.innerHTML = `
+        <span class="ex-num">${String(ex.id).padStart(2,'0')}</span>
+        <span class="ex-title">${ex.title}</span>
+      `;
+      btn.onclick = () => selectExercise(ex.id);
+      sidebar.appendChild(btn);
+    });
+  });
+}
+
+function selectExercise(id) {
+  currentEx = EXERCISES.find(e => e.id === id);
+  document.querySelectorAll('.exercise-btn').forEach(b => {
+    b.classList.toggle('active', parseInt(b.dataset.id) === id);
+  });
+  const header = document.getElementById('exerciseHeader');
+  header.innerHTML = `
+    <div class="exercise-meta fade-in">
+      <span class="topic-tag ${currentEx.tag}">${currentEx.topicLabel}</span>
+      <span class="ex-id">ejercicio ${String(currentEx.id).padStart(2,'0')}</span>
+    </div>
+    <div class="exercise-title fade-in">${currentEx.desc}</div>
+  `;
+  document.getElementById('editor').value = '';
+  document.getElementById('resultBody').innerHTML = `
+    <div class="result-placeholder">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0018 0V5"/><path d="M3 12a9 3 0 0018 0"/>
+      </svg>
+      <p>ejecuta una consulta para ver resultados</p>
+    </div>`;
+  document.getElementById('execTime').textContent = '';
+}
+
+// ── Run Query ──
+function runQuery() {
+  const sql = document.getElementById('editor').value.trim();
+  if (!sql) return;
+  const t0 = performance.now();
+  try {
+    const results = db.exec(sql);
+    const ms = (performance.now() - t0).toFixed(1);
+    document.getElementById('execTime').textContent = `${ms}ms`;
+    const body = document.getElementById('resultBody');
+    if (!results.length) {
+      body.innerHTML = `<div class="success-badge">✓ Consulta ejecutada correctamente</div>`;
+      return;
+    }
+    const { columns, values } = results[0];
+    let html = `<div class="success-badge">✓ ${values.length} fila${values.length!==1?'s':''} encontrada${values.length!==1?'s':''}</div>`;
+    html += `<div class="result-table-wrap"><table><thead><tr>`;
+    columns.forEach(c => html += `<th>${c}</th>`);
+    html += `</tr></thead><tbody>`;
+    values.forEach(row => {
+      html += `<tr>`;
+      row.forEach(cell => html += `<td>${cell ?? '<span style="color:var(--muted)">NULL</span>'}</td>`);
+      html += `</tr>`;
+    });
+    html += `</tbody></table></div>`;
+    html += `<div class="row-count">${values.length} row${values.length!==1?'s':''} · ${ms}ms</div>`;
+    body.innerHTML = html;
+  } catch (err) {
+    document.getElementById('execTime').textContent = '';
+    document.getElementById('resultBody').innerHTML =
+      `<div class="error-box">❌ Error: ${err.message}</div>`;
+  }
+}
+
+// ── Show Solution ──
+function showSolution() {
+  document.getElementById('editor').value = currentEx.solution;
+}
+
+// ── Keyboard shortcut Ctrl+Enter ──
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') runQuery();
+});
+
+// ── Init SQL.js ──
+async function init() {
+  const SQL = await initSqlJs({
+    locateFile: f => `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.2/${f}`
+  });
+  db = new SQL.Database();
+  db.run(SCHEMA_SQL);
+  buildSidebar();
+  selectExercise(1);
+  setTimeout(() => {
+    document.getElementById('loader').style.display = 'none';
+  }, 1800);
+}
+
+init().catch(err => {
+  document.getElementById('loader').innerHTML =
+    `<div style="color:var(--red);font-family:'JetBrains Mono',monospace">Error al cargar: ${err.message}</div>`;
+});
+</script>
+</body>
+</html>
